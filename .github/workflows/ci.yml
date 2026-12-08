@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Syntax and config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Worker parses
+        run: node --check worker/index.js
+
+      - name: Config files are valid JSON
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('package.json','utf8')); console.log('package.json ok')"
+
+      - name: Wrangler config parses (JSONC tolerant)
+        run: |
+          node -e "
+            const fs = require('fs');
+            const raw = fs.readFileSync('wrangler.jsonc', 'utf8')
+              .split('\n').filter(l => !l.trim().startsWith('//')).join('\n');
+            JSON.parse(raw);
+            console.log('wrangler.jsonc ok');
+          "
